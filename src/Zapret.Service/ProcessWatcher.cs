@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Session;
@@ -50,6 +52,9 @@ public sealed class ProcessWatcher : IDisposable
             }) { IsBackground = true, Name = "etw" };
             _etwThread.Start();
             _blocker.EtwActive = true;
+            // Real-time ETW delivers buffers only once a second by default; force a flush often
+            // so a new child process is reported within tens of milliseconds.
+            new Thread(FlushLoop) { IsBackground = true, Name = "etw-flush" }.Start();
             Log.Info("ETW process watch started");
         }
         catch (Exception e)
@@ -86,20 +91,61 @@ public sealed class ProcessWatcher : IDisposable
         }
     }
 
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint ControlTraceW(ulong traceHandle, string instanceName, IntPtr properties, uint controlCode);
+
+    private void FlushLoop()
+    {
+        const int size = 120 + 1024 * 2;          // EVENT_TRACE_PROPERTIES + room for the name
+        var props = Marshal.AllocHGlobal(size);
+        try
+        {
+            while (!_stopping)
+            {
+                unsafe { new Span<byte>((void*)props, size).Clear(); }
+                Marshal.WriteInt32(props, 0, size);   // Wnode.BufferSize
+                Marshal.WriteInt32(props, 116, 120);  // LoggerNameOffset
+                ControlTraceW(0, SessionName, props, 3 /* EVENT_TRACE_CONTROL_FLUSH */);
+                Thread.Sleep(40);
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(props);
+        }
+    }
+
+    private long _polls, _pollTicks;
+
     private void PollLoop(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested && !_stopping)
         {
+            var t0Outer = Stopwatch.GetTimestamp();
             try
             {
                 var snap = ProcessNative.Snapshot();
                 var alive = new HashSet<int>(snap.Count);
-                // parents first, so a whole new tree is tracked in one pass
-                foreach (var p in snap.OrderBy(p => p.Pid == p.ParentPid ? 0 : 1))
+                var fresh = new List<ProcInfo>();
+                foreach (var p in snap)
                 {
                     alive.Add(p.Pid);
-                    if (_known.TryAdd(p.Pid, 0))
-                        _blocker.OnProcessStart(p.Pid, p.ParentPid, ProcessNative.ImagePath(p.Pid));
+                    if (!_known.ContainsKey(p.Pid)) fresh.Add(p);
+                }
+                // parents before children, so a whole new tree is tracked in one pass
+                var freshPids = fresh.Select(p => p.Pid).ToHashSet();
+                var done = new HashSet<int>();
+                while (fresh.Count > 0)
+                {
+                    var ready = fresh.Where(p => !freshPids.Contains(p.ParentPid) || done.Contains(p.ParentPid) || p.ParentPid == p.Pid).ToList();
+                    if (ready.Count == 0) ready = fresh.ToList(); // cycle from pid reuse: just go
+                    foreach (var p in ready)
+                    {
+                        fresh.Remove(p);
+                        done.Add(p.Pid);
+                        if (_known.TryAdd(p.Pid, 0))
+                            _blocker.OnProcessStart(p.Pid, p.ParentPid, ProcessNative.ImagePath(p.Pid));
+                    }
                 }
                 foreach (var pid in _known.Keys)
                 {
@@ -113,7 +159,10 @@ public sealed class ProcessWatcher : IDisposable
                 Log.Warn("Process poll failed: " + e.Message);
             }
             // fast while a blocked program is alive (to catch its new children quickly), lazy otherwise
-            ct.WaitHandle.WaitOne(_blocker.HasTrackedProcesses ? 30 : 500);
+            _pollTicks += Stopwatch.GetTimestamp() - t0Outer;
+            if (++_polls % 3000 == 0)
+                Log.Info($"process poll: {_polls} rounds, avg {(double)_pollTicks / _polls / Stopwatch.Frequency * 1000:F2} ms");
+            ct.WaitHandle.WaitOne(_blocker.HasTrackedProcesses ? 20 : 100);
         }
     }
 

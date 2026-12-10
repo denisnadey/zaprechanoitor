@@ -246,10 +246,13 @@ Step 'Toggle off and on' {
 
 Step 'Block keeps working while the service is stopped (persistent filters)' {
     Stop-Service ZapretSvc -Force
-    Start-Sleep -Seconds 2
-    Assert (-not (Can-Connect $App)) 'app connects while service stopped'
-    Assert (-not (Can-Connect $FastProbes[0])) 'child exe connects while service stopped'
-    Start-Service ZapretSvc
+    try {
+        Start-Sleep -Seconds 2
+        Assert (-not (Can-Connect $App)) 'app connects while service stopped'
+        Assert (-not (Can-Connect $FastProbes[1])) 'child exe connects while service stopped'
+    } finally {
+        Start-Service ZapretSvc
+    }
     $deadline = (Get-Date).AddSeconds(30)
     do { Start-Sleep -Milliseconds 500; $st = Ctl @('status') } while (-not $st.ok -and (Get-Date) -lt $deadline)
     Assert ($st.ok) 'service did not come back'
@@ -301,7 +304,7 @@ Step 'Release all gives internet back' {
     $r = Ctl @('unblockall')
     Assert ($r.ok) 'unblockall failed'
     Assert (Can-Connect $App) 'app still blocked'
-    Assert (Can-Connect $FastProbes[0]) 'child exe still blocked'
+    Assert (Can-Connect $FastProbes[1]) 'child exe still blocked'
 }
 
 Step 'Uninstaller removes every block' {
