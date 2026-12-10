@@ -20,6 +20,7 @@ public sealed class Blocker : IDisposable
     private readonly string _rulesPath = Path.Combine(JsonStore.DataDir, "rules.json");
     private readonly string _appliedPath = Path.Combine(JsonStore.DataDir, "applied.json");
     private readonly PathPolicy _policy;
+    private readonly Zapret.Core.Shell.IndependentApps _independent = new();
 
     private RuleFile _rules = new();
     private AppliedFile _applied = new();
@@ -46,6 +47,7 @@ public sealed class Blocker : IDisposable
     public void Start()
     {
         Directory.CreateDirectory(JsonStore.DataDir);
+        try { _independent.Refresh(); } catch (Exception e) { Log.Warn("Start menu scan failed: " + e.Message); }
         _rules = JsonStore.Load<RuleFile>(_rulesPath);
         _applied = JsonStore.Load<AppliedFile>(_appliedPath);
         _wfp = new WfpEngine();
@@ -235,8 +237,17 @@ public sealed class Blocker : IDisposable
 
     private DateTime _lastSave = DateTime.UtcNow;
 
+    private int _refreshing;
+
     public void Tick()
     {
+        if (_independent.IsStale && Interlocked.Exchange(ref _refreshing, 1) == 0)
+            Task.Run(() =>
+            {
+                try { _independent.Refresh(); }
+                catch (Exception e) { Log.Warn("Start menu scan failed: " + e.Message); }
+                finally { Interlocked.Exchange(ref _refreshing, 0); }
+            });
         lock (_gate)
         {
             if (_wfp is null) return;
@@ -320,7 +331,11 @@ public sealed class Blocker : IDisposable
                 PathPolicy.IsUnder(exe, owner.Folder) && !fx.Contains(exe, StringComparer.OrdinalIgnoreCase))
             {
                 fx.Add(exe); // a brand-new exe appeared in the program folder (e.g. after an update)
-                if (reconcile) Reconcile();
+                if (reconcile)
+                {
+                    using var frozen = ProcessNative.Freeze(pid);
+                    Reconcile();
+                }
                 return true;
             }
             return false;
@@ -329,6 +344,23 @@ public sealed class Blocker : IDisposable
         if (!_trackedPids.TryGetValue(parentPid, out var ruleId)) return false;
         var rule = Find(ruleId);
         if (rule is null) return false;
+
+        // freeze first: everything below may decide to block it, and it must not connect meanwhile
+        using var frozen = reconcile ? ProcessNative.Freeze(pid) : null;
+
+        if (rule.IgnoredHelpers.Contains(exe, StringComparer.OrdinalIgnoreCase)) return false;
+        if (_policy.Check(exe) == ProtectionReason.None && _independent.Contains(exe) &&
+            (rule.Folder is null || !PathPolicy.IsUnder(exe, rule.Folder)))
+        {
+            // a separate program of its own (browser opened by a link…): leave it and its children alone
+            if (!rule.IndependentSeen.Contains(exe, StringComparer.OrdinalIgnoreCase))
+            {
+                rule.IndependentSeen.Add(exe);
+                SaveRules();
+                Log.Info($"{rule.Name} opened separate program {exe}; not blocking it");
+            }
+            return false;
+        }
         _trackedPids[pid] = ruleId; // follow the tree even through system helpers
 
         var reason = _policy.Check(exe);
@@ -407,6 +439,9 @@ public sealed class Blocker : IDisposable
 
     public int KnownPidCount { get { lock (_gate) return _pidPaths.Count; } }
 
+    /// <summary>True while any blocked program has live processes: the watcher then polls much faster.</summary>
+    public bool HasTrackedProcesses { get { lock (_gate) return _trackedPids.Count > 0; } }
+
     // ---------------------------------------------------------------- commands
 
     private AppDto ToDto(AppRule r)
@@ -424,6 +459,8 @@ public sealed class Blocker : IDisposable
             AllowUntilUtc = r.AllowUntilUtc,
             BlockedAttempts = r.BlockedAttempts + pending,
             HelperCount = r.Helpers.Count,
+            Helpers = r.Helpers.ToList(),
+            IndependentSeen = r.IndependentSeen.ToList(),
             BlockedExeCount = ExesOf(r).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             SystemHelpersSeen = r.SystemHelpersSeen.ToList(),
             RunningProcesses = _trackedPids.Count(kv => kv.Value == r.Id),
@@ -536,6 +573,19 @@ public sealed class Blocker : IDisposable
                             SaveRules();
                             Reconcile();
                             return new Response { Ok = true };
+                        });
+                    case "releaseHelper":
+                        return WithRule(req, r =>
+                        {
+                            var h = PathPolicy.Normalize(req.Name ?? "");
+                            var removed = r.Helpers.RemoveAll(x => string.Equals(PathPolicy.Normalize(x), h, StringComparison.OrdinalIgnoreCase));
+                            if (removed == 0) return Response.Fail("not_found", "Такого помощника у программы нет.");
+                            if (!r.IgnoredHelpers.Contains(h, StringComparer.OrdinalIgnoreCase)) r.IgnoredHelpers.Add(h);
+                            foreach (var pid in _trackedPids.Where(kv => kv.Value == r.Id && string.Equals(_pidPaths.GetValueOrDefault(kv.Key), h, StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Key).ToList())
+                                _trackedPids.Remove(pid);
+                            SaveRules();
+                            Reconcile();
+                            return new Response { Ok = true, App = ToDto(r) };
                         });
                     case "kill":
                         return WithRule(req, r => new Response { Ok = true, Killed = KillConnectionsOf(r), App = ToDto(r) });

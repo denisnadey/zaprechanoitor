@@ -32,6 +32,8 @@ public sealed class AppDto
     public DateTime? AllowUntilUtc { get; set; }
     public long BlockedAttempts { get; set; }
     public int HelperCount { get; set; }
+    public List<string> Helpers { get; set; } = new();
+    public List<string> IndependentSeen { get; set; } = new();
     public int BlockedExeCount { get; set; }
     public List<string> SystemHelpersSeen { get; set; } = new();
     public int RunningProcesses { get; set; }

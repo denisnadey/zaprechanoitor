@@ -21,6 +21,12 @@ public sealed class AppRule
     /// <summary>System helpers (cmd, powershell…) that the program launched; we can't block them globally.</summary>
     public List<string> SystemHelpersSeen { get; set; } = new();
 
+    /// <summary>Helpers the user released ("this is a separate program"); never blocked again for this rule.</summary>
+    public List<string> IgnoredHelpers { get; set; } = new();
+
+    /// <summary>Separate installed programs (own Start menu shortcut) that this program opened; not blocked.</summary>
+    public List<string> IndependentSeen { get; set; } = new();
+
     public long BlockedAttempts { get; set; }
     public DateTime AddedUtc { get; set; } = DateTime.UtcNow;
 

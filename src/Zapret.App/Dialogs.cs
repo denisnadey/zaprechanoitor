@@ -145,3 +145,39 @@ public sealed class RunningDialog : BadgerDialog
         Width = 660;
     }
 }
+
+/// <summary>List of helper programs that were blocked together with the main one; each can be released.</summary>
+public sealed class HelpersDialog : BadgerDialog
+{
+    public HelpersDialog(AppDto app, Func<string, Task<bool>> release) : base(
+        "Помощники",
+        $"Эти программы запускала «{app.Name}», поэтому барсук не пускает в интернет и их. Если какая-то из них на самом деле отдельная программа, отпусти её.",
+        "ПОМОЩНИКИ")
+    {
+        Width = 680;
+        var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        foreach (var h in app.Helpers)
+        {
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = System.IO.Path.GetFileName(h), FontWeight = FontWeights.ExtraBold, FontSize = 15 });
+            text.Children.Add(new TextBlock { Text = h, FontSize = 12, Foreground = R("InkSoft"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = h });
+            row.Children.Add(text);
+            var btn = new Button { Content = "Отпустить", Style = (Style)Application.Current.FindResource("PaperButton"), MinHeight = 40, Margin = new Thickness(12, 0, 0, 0) };
+            btn.Click += async (_, _) =>
+            {
+                btn.IsEnabled = false;
+                if (await release(h)) { row.Opacity = 0.45; btn.Content = "Отпущен"; }
+                else btn.IsEnabled = true;
+            };
+            Grid.SetColumn(btn, 1);
+            row.Children.Add(btn);
+            list.Children.Add(row);
+        }
+        var scroll = new ScrollViewer { Content = list, MaxHeight = 320, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Body.Children.Insert(Body.Children.Count - 1, scroll);
+        AddButton("Готово", true, R("Rust"), Close);
+    }
+}

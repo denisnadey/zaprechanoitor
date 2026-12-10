@@ -121,6 +121,7 @@
                                                         <TextBlock Text="{Binding Warning}" Visibility="{Binding WarningVisibility}" Foreground="{StaticResource Warn}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap" />
                                                         <StackPanel Orientation="Horizontal" Margin="-6,2,0,0">
                                                             <Button Style="{StaticResource LinkButton}" Content="{Binding AllowText}" Visibility="{Binding AllowVisibility}" Click="Allow_Click" Tag="{Binding}" />
+                                                            <Button Style="{StaticResource LinkButton}" Content="{Binding HelpersText}" Visibility="{Binding HelpersVisibility}" Click="Helpers_Click" Tag="{Binding}" Foreground="{StaticResource InkSoft}" />
                                                             <Button Style="{StaticResource LinkButton}" Content="Убрать из списка" Click="Remove_Click" Tag="{Binding}" Foreground="{StaticResource InkSoft}" />
                                                         </StackPanel>
                                                     </StackPanel>

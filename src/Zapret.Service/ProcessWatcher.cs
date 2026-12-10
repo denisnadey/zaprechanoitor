@@ -112,7 +112,8 @@ public sealed class ProcessWatcher : IDisposable
             {
                 Log.Warn("Process poll failed: " + e.Message);
             }
-            ct.WaitHandle.WaitOne(500);
+            // fast while a blocked program is alive (to catch its new children quickly), lazy otherwise
+            ct.WaitHandle.WaitOne(_blocker.HasTrackedProcesses ? 30 : 500);
         }
     }
 

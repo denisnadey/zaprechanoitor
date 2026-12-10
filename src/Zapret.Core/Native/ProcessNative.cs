@@ -45,6 +45,43 @@ public static class ProcessNative
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, StringBuilder buf, ref uint size);
 
+    private const uint PROCESS_SUSPEND_RESUME = 0x0800;
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtSuspendProcess(IntPtr h);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtResumeProcess(IntPtr h);
+
+    /// <summary>
+    /// Freezes a process until the returned object is disposed. Used to hold a freshly started
+    /// child still while its block filter is being installed, so it can't sneak out first.
+    /// </summary>
+    public static IDisposable Freeze(int pid)
+    {
+        var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, pid);
+        if (h == IntPtr.Zero) return new Frozen(IntPtr.Zero);
+        if (NtSuspendProcess(h) != 0)
+        {
+            CloseHandle(h);
+            return new Frozen(IntPtr.Zero);
+        }
+        return new Frozen(h);
+    }
+
+    private sealed class Frozen : IDisposable
+    {
+        private IntPtr _h;
+        public Frozen(IntPtr h) => _h = h;
+        public void Dispose()
+        {
+            if (_h == IntPtr.Zero) return;
+            NtResumeProcess(_h);
+            CloseHandle(_h);
+            _h = IntPtr.Zero;
+        }
+    }
+
     public static List<ProcInfo> Snapshot()
     {
         var list = new List<ProcInfo>(512);

@@ -6,6 +6,7 @@ using Zapret.Core.Ipc;
 //   zapretctl add <exe> [--no-block] [--kill] [--name <name>]
 //   zapretctl block <id|exe> [--kill] | unblock <id|exe> | remove <id|exe>
 //   zapretctl allow <id|exe> <seconds> | allowall <seconds> | unblockall | kill <id|exe>
+//   zapretctl releasehelper <id|exe> <helperExe>
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 if (args.Length == 0)
 {
@@ -38,6 +39,7 @@ Request req = args[0].ToLowerInvariant() switch
     "allowall" => new Request { Cmd = "allowAll", Seconds = int.Parse(args[1]) },
     "unblockall" => new Request { Cmd = "unblockAll" },
     "kill" => Target(new Request { Cmd = "kill" }),
+    "releasehelper" => Target(new Request { Cmd = "releaseHelper", Name = args[2] }),
     _ => throw new ArgumentException("unknown command " + args[0]),
 };
 

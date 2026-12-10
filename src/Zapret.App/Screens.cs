@@ -16,7 +16,9 @@ public static class Screens
         var demo = new List<AppDto>
         {
             new() { Id = "a", Name = "Мессенджер", ExePath = @"C:\demo\messenger.exe", Blocked = true, EffectivelyBlocked = true, BlockedAttempts = 128 },
-            new() { Id = "b", Name = "Игровой лаунчер", ExePath = @"C:\demo\launcher.exe", Blocked = true, EffectivelyBlocked = true, BlockedAttempts = 2041, HelperCount = 3, SystemHelpersSeen = { "cmd.exe" } },
+            new() { Id = "b", Name = "Игровой лаунчер", ExePath = @"C:\demo\launcher.exe", Blocked = true, EffectivelyBlocked = true, BlockedAttempts = 2041, HelperCount = 3, SystemHelpersSeen = { "cmd.exe" },
+                    Helpers = { @"C:\Games\Launcher\updater\patcher.exe", @"C:\Users\anna\AppData\Local\Overlay\overlay.exe", @"C:\Program Files\Anticheat\ac.exe" },
+                    IndependentSeen = { @"C:\Program Files\Browser\browser.exe" } },
             new() { Id = "c", Name = "Фоторедактор", ExePath = @"C:\demo\photo.exe", Blocked = false, EffectivelyBlocked = false },
             new() { Id = "d", Name = "Музыкальный плеер", ExePath = @"C:\demo\music.exe", Blocked = true, EffectivelyBlocked = false, AllowUntilUtc = DateTime.UtcNow.AddMinutes(10) },
         };
@@ -53,6 +55,12 @@ public static class Screens
         await Settle();
         Save(refuse, Path.Combine(dir, "5-refuse.png"));
         refuse.Close();
+
+        var helpers = new HelpersDialog(demo[1], _ => Task.FromResult(true)) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+        helpers.Show();
+        await Settle();
+        Save(helpers, Path.Combine(dir, "7-helpers.png"));
+        helpers.Close();
 
         main.Close();
     }

@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using Zapret.Core.Ipc;
+using Zapret.Core.Shell;
 using Forms = System.Windows.Forms;
 
 namespace Zapret.App;

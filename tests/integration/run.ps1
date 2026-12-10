@@ -70,10 +70,20 @@ $Grand    = "$Root\Grand\grand.exe"          # grandchild through cmd.exe
 $Control  = "$Root\Control\control.exe"      # unrelated program, must keep internet
 $Late     = "$Root\Late\late.exe"            # already running before it is blocked
 $Holder   = "$Root\Holder\holder.exe"        # keeps an open connection
-foreach ($p in @($App, $SameDir, $Outside, $Grand, $Control, $Late, $Holder)) {
+$Indie    = "$Root\Indie\indie.exe"          # a separate program with its own Start menu shortcut
+$FastProbes = 1..3 | ForEach-Object { "$Root\FastP$_\fast.exe" }   # .NET children that connect at once
+$FastCurls  = 1..3 | ForEach-Object { "$Root\FastC$_\curl.exe" }   # native children that connect within milliseconds
+foreach ($p in @($App, $SameDir, $Outside, $Grand, $Control, $Late, $Holder, $Indie) + $FastProbes) {
     New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
     Copy-Item $Probe $p
 }
+foreach ($p in $FastCurls) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+    Copy-Item "$env:windir\System32\curl.exe" $p
+}
+$IndieLnk = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Zapret Indie Test.lnk"
+$ws = New-Object -ComObject WScript.Shell
+$lnk = $ws.CreateShortcut($IndieLnk); $lnk.TargetPath = $Indie; $lnk.Save()
 
 # ---------------------------------------------------------------- tests
 Step 'Installer installs and starts the service' {
@@ -140,6 +150,33 @@ Step 'Grandchild through cmd.exe is blocked' {
     Assert ($code -ne 0) 'grandchild via cmd reached the internet'
     $a = Get-App $App
     Assert ($a.systemHelpersSeen -contains 'cmd.exe') 'cmd.exe not reported as system helper'
+}
+
+Step 'Fast children that connect immediately are blocked (process frozen until filter is in place)' {
+    $leaks = @()
+    foreach ($f in $FastProbes) {
+        if ((Run-Probe $App @('spawn', $f, 'tcp', $RemoteIp, "$RemotePort", '4000')) -eq 0) { $leaks += $f }
+    }
+    foreach ($c in $FastCurls) {
+        if ((Run-Probe $App @('spawn', $c, '-s', '-o', 'NUL', '-m', '4', "https://$RemoteIp")) -eq 0) { $leaks += $c }
+    }
+    Write-Host "    leaked: $($leaks.Count) of $($FastProbes.Count + $FastCurls.Count)"
+    Assert ($leaks.Count -eq 0) "first connection slipped through for: $($leaks -join ', ')"
+}
+
+Step 'Separate program with its own Start menu shortcut is not swallowed' {
+    Assert ((Run-Probe $App @('spawn', $Indie, 'tcp', $RemoteIp, "$RemotePort", '4000')) -eq 0) 'separate program opened by the blocked one lost internet'
+    $a = Get-App $App
+    Assert (@($a.independentSeen) -contains $Indie) "not reported as separate program: $($a.independentSeen -join ',')"
+    Assert (Can-Connect $Indie) 'separate program blocked afterwards'
+}
+
+Step 'A helper can be released and stays released' {
+    $r = Ctl @('releasehelper', $App, $Outside)
+    Assert ($r.ok) "release failed: $($r.error)"
+    Assert (@($r.app.helpers) -notcontains $Outside) 'helper still listed'
+    Assert (Can-Connect $Outside) 'released helper still blocked'
+    Assert ((Run-Probe $App @('spawn', $Outside, 'tcp', $RemoteIp, "$RemotePort", '4000')) -eq 0) 'released helper blocked again when started by the program'
 }
 
 Step 'Unrelated copy of the same probe in another folder is not affected' {
@@ -211,7 +248,7 @@ Step 'Block keeps working while the service is stopped (persistent filters)' {
     Stop-Service ZapretSvc -Force
     Start-Sleep -Seconds 2
     Assert (-not (Can-Connect $App)) 'app connects while service stopped'
-    Assert (-not (Can-Connect $Outside)) 'child exe connects while service stopped'
+    Assert (-not (Can-Connect $FastProbes[0])) 'child exe connects while service stopped'
     Start-Service ZapretSvc
     $deadline = (Get-Date).AddSeconds(30)
     do { Start-Sleep -Milliseconds 500; $st = Ctl @('status') } while (-not $st.ok -and (Get-Date) -lt $deadline)
@@ -238,7 +275,7 @@ Step 'UI renders all screens' {
     $p = Start-Process -FilePath "$InstallDir\Zapret.App.exe" -ArgumentList '--render', $shots -PassThru -Wait
     if (Test-Path "$shots\render-error.txt") { throw (Get-Content "$shots\render-error.txt" -Raw) }
     Assert ($p.ExitCode -eq 0) "render exit code $($p.ExitCode)"
-    foreach ($f in '1-main.png', '2-main-empty.png', '3-picker.png', '4-running.png', '5-refuse.png') {
+    foreach ($f in '1-main.png', '2-main-empty.png', '3-picker.png', '4-running.png', '5-refuse.png', '7-helpers.png') {
         Assert (Test-Path "$shots\$f") "missing $f"
     }
 }
@@ -264,7 +301,7 @@ Step 'Release all gives internet back' {
     $r = Ctl @('unblockall')
     Assert ($r.ok) 'unblockall failed'
     Assert (Can-Connect $App) 'app still blocked'
-    Assert (Can-Connect $Outside) 'child exe still blocked'
+    Assert (Can-Connect $FastProbes[0]) 'child exe still blocked'
 }
 
 Step 'Uninstaller removes every block' {
@@ -279,6 +316,8 @@ Step 'Uninstaller removes every block' {
     Assert ($null -eq (Get-Service ZapretSvc -ErrorAction SilentlyContinue)) 'service still registered'
     Assert (Can-Connect $App) 'app still blocked after uninstall'
 }
+
+Remove-Item $IndieLnk -ErrorAction SilentlyContinue
 
 # ---------------------------------------------------------------- report
 Copy-Item "$env:ProgramData\Zapretoinator\service.log" "$OutDir\service.log" -ErrorAction SilentlyContinue

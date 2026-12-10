@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Zapret.Core.Ipc;
+using Zapret.Core.Shell;
 using Zapret.Core.Rules;
 
 namespace Zapret.App;
@@ -181,6 +182,18 @@ public partial class MainWindow : Window
         if ((sender as FrameworkElement)?.Tag is not AppCardVm card || DemoMode) return;
         var seconds = card.TemporarilyAllowed ? 0 : 600;
         await ServiceClient.SendAsync(new Request { Cmd = "allow", Id = card.Id, Seconds = seconds });
+        await RefreshAsync();
+    }
+
+    private async void Helpers_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not AppCardVm card || DemoMode) return;
+        var dlg = new HelpersDialog(card.Dto, async helper =>
+        {
+            var resp = await ServiceClient.SendAsync(new Request { Cmd = "releaseHelper", Id = card.Id, Name = helper });
+            return resp.Ok;
+        }) { Owner = this };
+        dlg.ShowDialog();
         await RefreshAsync();
     }
 

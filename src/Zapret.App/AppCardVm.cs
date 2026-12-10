@@ -58,11 +58,23 @@ public sealed class AppCardVm : INotifyPropertyChanged
         }
     }
 
-    public string Warning => Dto.SystemHelpersSeen.Count == 0
-        ? ""
-        : $"Программа запускала {string.Join(", ", Dto.SystemHelpersSeen.Take(3))}. Через такие общие помощники Windows интернет может проскочить, полная изоляция будет в следующей версии.";
+    public string Warning
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Dto.SystemHelpersSeen.Count > 0)
+                parts.Add($"Программа запускала {string.Join(", ", Dto.SystemHelpersSeen.Take(3))}. Через такие общие помощники Windows интернет может проскочить, полная изоляция будет в следующей версии.");
+            if (Dto.IndependentSeen.Count > 0)
+                parts.Add($"Открывала отдельные программы ({string.Join(", ", Dto.IndependentSeen.Take(3).Select(System.IO.Path.GetFileName))}). Их барсук не трогает: если нужно, добавь их сами.");
+            return string.Join("\n", parts);
+        }
+    }
 
-    public Visibility WarningVisibility => Dto.SystemHelpersSeen.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility WarningVisibility => Dto.SystemHelpersSeen.Count + Dto.IndependentSeen.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+    public string HelpersText => $"Помощники ({Dto.HelperCount})";
+    public Visibility HelpersVisibility => Dto.HelperCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public string AllowText => TemporarilyAllowed ? "Вернуть запрет сейчас" : "Пустить на 10 минут";
     public Visibility AllowVisibility => Dto.Blocked ? Visibility.Visible : Visibility.Collapsed;

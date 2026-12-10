@@ -32,7 +32,8 @@ jobs:
       - name: Publish (self-contained single files)
         run: |
           $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=true',
-                      '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true', '-o', 'publish')
+                      '-p:IncludeNativeLibrariesForSelfExtract=true', '-o', 'publish')
+          # no per-exe compression on purpose: the installer's solid LZMA then shares the .NET runtime across all three exes
           dotnet publish src/Zapret.Service @common
           if ($LASTEXITCODE) { exit 1 }
           dotnet publish src/Zapret.App @common

@@ -8,50 +8,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Zapret.Core.Native;
+using Zapret.Core.Shell;
 
 namespace Zapret.App;
-
-public static class ShortcutResolver
-{
-    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
-    private class ShellLink { }
-
-    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
-    private interface IShellLinkW
-    {
-        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
-    }
-
-    /// <summary>Returns the target of a .lnk file, or null.</summary>
-    public static string? Resolve(string lnkPath)
-    {
-        try
-        {
-            var link = new ShellLink();
-            ((IPersistFile)link).Load(lnkPath, 0);
-            var sb = new StringBuilder(1024);
-            ((IShellLinkW)link).GetPath(sb, sb.Capacity, IntPtr.Zero, 0);
-            Marshal.FinalReleaseComObject(link);
-            var target = sb.ToString();
-            return string.IsNullOrWhiteSpace(target) ? null : Environment.ExpandEnvironmentVariables(target);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Turns whatever the user dropped (exe, lnk) into an exe path and a display name.</summary>
-    public static (string Path, string? Name)? ToExe(string dropped)
-    {
-        if (dropped.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-        {
-            var t = Resolve(dropped);
-            return t is null ? null : (t, System.IO.Path.GetFileNameWithoutExtension(dropped));
-        }
-        return (dropped, null);
-    }
-}
 
 public static class Icons
 {
