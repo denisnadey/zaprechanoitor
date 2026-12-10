@@ -1,0 +1,42 @@
+2026-12-10 18:23:41.067 [INFO] Service starting, version 0.3.0.0
+2026-12-10 18:23:41.428 [INFO] Blocker started: 0 rules, 0 filters, drop events: True
+2026-12-10 18:23:41.499 [INFO] ETW process watch started
+2026-12-10 18:23:44.596 [INFO] Reconcile: +2 exes, -0 exes, total filters 8
+2026-12-10 18:23:44.597 [INFO] Added Тестовая программа (C:\zt\AppA\app.exe), folder=C:\zt\AppA, blocked=True
+2026-12-10 18:23:48.588 [INFO] Child process C:\zt\Other\outside.exe (pid 2552) of Тестовая программа is now blocked too
+2026-12-10 18:23:48.611 [INFO] Reconcile: +1 exes, -0 exes, total filters 12
+2026-12-10 18:23:51.452 [INFO] Тестовая программа started system helper cmd.exe; it cannot be blocked globally
+2026-12-10 18:23:51.461 [INFO] Child process C:\zt\Grand\grand.exe (pid 8900) of Тестовая программа is now blocked too
+2026-12-10 18:23:51.483 [INFO] Reconcile: +1 exes, -0 exes, total filters 16
+2026-12-10 18:23:54.335 [INFO] Child process C:\zt\FastP1\fast.exe (pid 2472) of Тестовая программа is now blocked too
+2026-12-10 18:23:54.361 [INFO] Reconcile: +1 exes, -0 exes, total filters 20
+2026-12-10 18:23:54.574 [INFO] Child process C:\zt\FastP2\fast.exe (pid 4340) of Тестовая программа is now blocked too
+2026-12-10 18:23:54.601 [INFO] Reconcile: +1 exes, -0 exes, total filters 24
+2026-12-10 18:23:54.773 [INFO] Child process C:\zt\FastP3\fast.exe (pid 1016) of Тестовая программа is now blocked too
+2026-12-10 18:23:54.802 [INFO] Reconcile: +1 exes, -0 exes, total filters 28
+2026-12-10 18:23:55.033 [INFO] Child process C:\zt\FastC1\curl.exe (pid 3952) of Тестовая программа is now blocked too
+2026-12-10 18:23:55.054 [INFO] Reconcile: +1 exes, -0 exes, total filters 32
+2026-12-10 18:23:55.176 [INFO] Child process C:\zt\FastC2\curl.exe (pid 2432) of Тестовая программа is now blocked too
+2026-12-10 18:23:55.196 [INFO] Reconcile: +1 exes, -0 exes, total filters 36
+2026-12-10 18:23:55.287 [INFO] Child process C:\zt\FastC3\curl.exe (pid 3796) of Тестовая программа is now blocked too
+2026-12-10 18:23:55.307 [INFO] Reconcile: +1 exes, -0 exes, total filters 40
+2026-12-10 18:23:55.456 [INFO] Тестовая программа opened separate program C:\zt\Indie\indie.exe; not blocking it
+2026-12-10 18:23:55.963 [INFO] Reconcile: +0 exes, -1 exes, total filters 36
+2026-12-10 18:24:00.577 [INFO] Reconcile: +1 exes, -0 exes, total filters 40
+2026-12-10 18:24:00.580 [INFO] Added NetProbe (C:\zt\Late\late.exe), folder=C:\zt\Late, blocked=True
+2026-12-10 18:24:07.780 [INFO] Reconcile: +1 exes, -0 exes, total filters 44
+2026-12-10 18:24:07.781 [INFO] Killed 1 open connections of NetProbe
+2026-12-10 18:24:07.782 [INFO] Added NetProbe (C:\zt\Holder\holder.exe), folder=C:\zt\Holder, blocked=True
+2026-12-10 18:24:14.535 [INFO] Reconcile: +0 exes, -9 exes, total filters 8
+2026-12-10 18:24:26.818 [INFO] Temporary allow expired for Тестовая программа
+2026-12-10 18:24:26.873 [INFO] Reconcile: +9 exes, -0 exes, total filters 44
+2026-12-10 18:24:30.010 [INFO] Reconcile: +0 exes, -9 exes, total filters 8
+2026-12-10 18:24:30.365 [INFO] Reconcile: +9 exes, -0 exes, total filters 44
+2026-12-10 18:24:30.560 [INFO] Service stopped
+2026-12-10 18:24:33.247 [INFO] Service starting, version 0.3.0.0
+2026-12-10 18:24:33.674 [INFO] Blocker started: 3 rules, 44 filters, drop events: True
+2026-12-10 18:24:33.742 [INFO] ETW process watch started
+2026-12-10 18:24:50.003 [INFO] Reconcile: +0 exes, -11 exes, total filters 0
+2026-12-10 18:24:50.447 [INFO] Reconcile: +9 exes, -0 exes, total filters 36
+2026-12-10 18:24:50.823 [INFO] Service stopped
+2026-12-10 18:24:51.310 [INFO] Cleanup done: all blocks removed
