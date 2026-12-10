@@ -176,6 +176,8 @@ public static class ProgramCatalog
 
 public static class Ru
 {
+    public static readonly System.Globalization.CultureInfo Culture = new("ru-RU");
+
     /// <summary>Russian plural: Plural(5, "попытку", "попытки", "попыток").</summary>
     public static string Plural(long n, string one, string few, string many)
     {

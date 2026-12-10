@@ -51,7 +51,7 @@ public sealed class AppCardVm : INotifyPropertyChanged
                 return $"Отпущен погулять до {Dto.AllowUntilUtc!.Value.ToLocalTime():HH:mm}, потом снова нельзя";
             if (!Blocked) return "Интернет можно";
             var n = Dto.BlockedAttempts;
-            var s = $"Сидит без интернета · барсук отогнал {n:N0} {Ru.Plural(n, "попытку", "попытки", "попыток")}";
+            var s = $"Сидит без интернета · барсук отогнал {n.ToString("N0", Ru.Culture)} {Ru.Plural(n, "попытку", "попытки", "попыток")}";
             if (Dto.HelperCount > 0)
                 s += $" · и ещё {Dto.HelperCount} {Ru.Plural(Dto.HelperCount, "помощник", "помощника", "помощников")} тоже";
             return s;
