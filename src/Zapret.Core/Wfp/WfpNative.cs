@@ -194,10 +194,12 @@ internal static class WfpNative
     [DllImport(Fwp)]
     public static extern uint FwpmNetEventUnsubscribe0(IntPtr engineHandle, IntPtr eventsHandle);
 
-    // FWPM_NET_EVENT3 (x64): FWPM_NET_EVENT_HEADER3 is 136 bytes, then FWPM_NET_EVENT_TYPE (4) + padding,
-    // then the union pointer at 144. FWPM_NET_EVENT_CLASSIFY_DROP2 starts with UINT64 filterId.
-    public const int NetEventTypeOffset = 136;
-    public const int NetEventUnionOffset = 144;
+    // FWPM_NET_EVENT3 delivered to FWPM_NET_EVENT_CALLBACK2 (x64), measured on Windows Server 2025:
+    // FWPM_NET_EVENT_HEADER2 is 104 bytes (header0 fields, addressFamily, packageSid), then
+    // FWPM_NET_EVENT_TYPE (4) + padding, then the union pointer at 112.
+    // FWPM_NET_EVENT_CLASSIFY_DROP2 starts with UINT64 filterId.
+    public const int NetEventTypeOffset = 104;
+    public const int NetEventUnionOffset = 112;
 }
 
 public sealed class WfpException : Exception

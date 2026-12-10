@@ -30,7 +30,7 @@ public sealed class WfpEngine : IDisposable
     public Action<string>? Diag { get; set; }
     private readonly Dictionary<string, int> _typeHistogram = new();
 
-    /// <summary>Diagnostics: "type@136/value@88 = count" pairs.</summary>
+    /// <summary>Diagnostics: "net event type = count" pairs.</summary>
     public string NetEventHistogram { get { lock (_typeHistogram) return string.Join(", ", _typeHistogram.Select(kv => $"{kv.Key}={kv.Value}")); } }
 
     /// <summary>Diagnostics: (all net events, classify-drop events) delivered so far.</summary>
@@ -208,16 +208,10 @@ public sealed class WfpEngine : IDisposable
         {
             if (ev == IntPtr.Zero) return;
             var type = (uint)Marshal.ReadInt32(ev, NetEventTypeOffset);
-            var seen = Interlocked.Increment(ref _eventsSeen);
-            if (seen <= 8 && Diag is not null)
-            {
-                var bytes = new byte[208];
-                Marshal.Copy(ev, bytes, 0, bytes.Length);
-                Diag($"net event #{seen}: {Convert.ToHexString(bytes)}");
-            }
+            Interlocked.Increment(ref _eventsSeen);
             lock (_typeHistogram)
             {
-                var key = $"{type}/{(uint)Marshal.ReadInt32(ev, 88)}";
+                var key = type.ToString();
                 _typeHistogram[key] = _typeHistogram.TryGetValue(key, out var c) ? c + 1 : 1;
             }
             if (type != FWPM_NET_EVENT_TYPE_CLASSIFY_DROP) return;

@@ -140,7 +140,7 @@ public sealed class RunningDialog : BadgerDialog
         "СТОП!")
     {
         AddButton("Потом", false, null, Close);
-        AddButton("Перезапустить программу", false, null, () => { Choice = Result.Restart; Close(); });
+        AddButton("Перезапустить", false, null, () => { Choice = Result.Restart; Close(); });
         AddButton("Оборвать сейчас", true, R("Red"), () => { Choice = Result.CutNow; Close(); });
         Width = 660;
     }
