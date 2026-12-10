@@ -25,6 +25,11 @@ public sealed class WfpEngine : IDisposable
     private IntPtr _netEvents;
     private FWPM_NET_EVENT_CALLBACK0? _callbackKeepAlive;
     private Action<ulong>? _onDrop;
+    private long _eventsSeen;
+    private long _dropsSeen;
+
+    /// <summary>Diagnostics: (all net events, classify-drop events) delivered so far.</summary>
+    public (long Events, long Drops) NetEventStats => (Interlocked.Read(ref _eventsSeen), Interlocked.Read(ref _dropsSeen));
 
     public WfpEngine()
     {
@@ -188,7 +193,7 @@ public sealed class WfpEngine : IDisposable
         _onDrop = onDrop;
         _callbackKeepAlive = OnNetEvent;
         var sub = new FWPM_NET_EVENT_SUBSCRIPTION0 { enumTemplate = IntPtr.Zero, flags = 0, sessionKey = Guid.Empty };
-        var rc = FwpmNetEventSubscribe0(_engine, ref sub, _callbackKeepAlive, IntPtr.Zero, out _netEvents);
+        var rc = FwpmNetEventSubscribe2(_engine, ref sub, _callbackKeepAlive, IntPtr.Zero, out _netEvents);
         return rc == 0;
     }
 
@@ -198,7 +203,9 @@ public sealed class WfpEngine : IDisposable
         {
             if (ev == IntPtr.Zero) return;
             var type = (uint)Marshal.ReadInt32(ev, NetEventTypeOffset);
+            Interlocked.Increment(ref _eventsSeen);
             if (type != FWPM_NET_EVENT_TYPE_CLASSIFY_DROP) return;
+            Interlocked.Increment(ref _dropsSeen);
             var drop = Marshal.ReadIntPtr(ev, NetEventUnionOffset);
             if (drop == IntPtr.Zero) return;
             var filterId = (ulong)Marshal.ReadInt64(drop, 0);

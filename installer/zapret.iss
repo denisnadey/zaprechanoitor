@@ -61,16 +61,35 @@ Filename: "{sys}\sc.exe"; Parameters: "failure ZapretSvc reset= 86400 actions= r
 Filename: "{sys}\sc.exe"; Parameters: "start ZapretSvc"; Flags: runhidden waituntilterminated
 Filename: "{app}\Zapret.App.exe"; Description: "Открыть Запрещатороинатор"; Flags: postinstall nowait skipifsilent
 
-[UninstallRun]
-Filename: "{sys}\sc.exe"; Parameters: "stop ZapretSvc"; Flags: runhidden waituntilterminated; RunOnceId: "StopSvc"
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Zapret.App.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillUi"
-Filename: "{app}\Zapret.Service.exe"; Parameters: "--cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "Cleanup"; Check: ShouldCleanup
-Filename: "{sys}\sc.exe"; Parameters: "delete ZapretSvc"; Flags: runhidden waituntilterminated; RunOnceId: "DeleteSvc"
-
 [Code]
 var
   CleanupAnswered: Boolean;
   CleanupWanted: Boolean;
+
+function RunHidden(const FileName, Params: String): Integer;
+var
+  Code: Integer;
+begin
+  if not Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  Log(Format('exec %s %s -> %d', [FileName, Params, Code]));
+  Result := Code;
+end;
+
+procedure WaitServiceStopped();
+var
+  I, Code: Integer;
+begin
+  { sc query exits 1060 when the service does not exist; poll until STOPPED via sc query + findstr }
+  for I := 1 to 40 do
+  begin
+    Exec(ExpandConstant('{cmd}'), '/C sc query ZapretSvc | findstr /C:"STOPPED" >nul', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    if Code = 0 then Exit;
+    Exec(ExpandConstant('{cmd}'), '/C sc query ZapretSvc >nul', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    if Code <> 0 then Exit;
+    Sleep(250);
+  end;
+end;
 
 function ShouldCleanup(): Boolean;
 begin
@@ -83,6 +102,22 @@ begin
       CleanupWanted := MsgBox('Снять все блокировки? Если ответить «Нет», запрещённые программы останутся без интернета и после удаления.', mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES;
   end;
   Result := CleanupWanted;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RunHidden(ExpandConstant('{sys}\sc.exe'), 'stop ZapretSvc');
+    RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Zapret.App.exe');
+    WaitServiceStopped();
+    if ShouldCleanup() then
+    begin
+      if RunHidden(ExpandConstant('{app}\Zapret.Service.exe'), '--cleanup') <> 0 then
+        Log('cleanup reported an error');
+    end;
+    RunHidden(ExpandConstant('{sys}\sc.exe'), 'delete ZapretSvc');
+  end;
 end;
 
 procedure StopOldService();

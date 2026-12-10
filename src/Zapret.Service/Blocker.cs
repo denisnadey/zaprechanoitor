@@ -207,10 +207,14 @@ public sealed class Blocker : IDisposable
 
     // ---------------------------------------------------------------- drop counter
 
+    private long _unmatchedDrops;
+
     private void OnDrop(ulong filterId)
     {
         if (_filterOwner.TryGetValue(filterId, out var ruleId))
             _pendingDrops.AddOrUpdate(ruleId, 1, (_, v) => v + 1);
+        else
+            Interlocked.Increment(ref _unmatchedDrops);
     }
 
     private void FlushCounters()
@@ -472,6 +476,9 @@ public sealed class Blocker : IDisposable
                             FilterCount = _applied.Filters.Count,
                             EtwActive = EtwActive,
                             DropEventsActive = DropEventsActive,
+                            NetEvents = _wfp.NetEventStats.Events,
+                            NetDrops = _wfp.NetEventStats.Drops,
+                            ForeignDrops = Interlocked.Read(ref _unmatchedDrops),
                         };
                     case "list":
                         return new Response { Ok = true, Apps = _rules.Rules.Select(ToDto).ToList() };

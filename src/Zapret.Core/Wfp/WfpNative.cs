@@ -186,16 +186,18 @@ internal static class WfpNative
     [DllImport(Fwp)]
     public static extern void FwpmFreeMemory0(ref IntPtr p);
 
+    /// <summary>Windows 10+: the callback receives FWPM_NET_EVENT3 (header FWPM_NET_EVENT_HEADER3).</summary>
     [DllImport(Fwp)]
-    public static extern uint FwpmNetEventSubscribe0(IntPtr engineHandle, ref FWPM_NET_EVENT_SUBSCRIPTION0 subscription,
+    public static extern uint FwpmNetEventSubscribe2(IntPtr engineHandle, ref FWPM_NET_EVENT_SUBSCRIPTION0 subscription,
         FWPM_NET_EVENT_CALLBACK0 callback, IntPtr context, out IntPtr eventsHandle);
 
     [DllImport(Fwp)]
     public static extern uint FwpmNetEventUnsubscribe0(IntPtr engineHandle, IntPtr eventsHandle);
 
-    // FWPM_NET_EVENT0 (x64): header is 88 bytes, then FWPM_NET_EVENT_TYPE (4) + padding, then union pointer at 96.
-    public const int NetEventTypeOffset = 88;
-    public const int NetEventUnionOffset = 96;
+    // FWPM_NET_EVENT3 (x64): FWPM_NET_EVENT_HEADER3 is 136 bytes, then FWPM_NET_EVENT_TYPE (4) + padding,
+    // then the union pointer at 144. FWPM_NET_EVENT_CLASSIFY_DROP2 starts with UINT64 filterId.
+    public const int NetEventTypeOffset = 136;
+    public const int NetEventUnionOffset = 144;
 }
 
 public sealed class WfpException : Exception

@@ -156,9 +156,11 @@ Step 'Already running program loses internet when blocked' {
     Assert ($r.app.runningProcesses -ge 1) "running process not detected (runningProcesses=$($r.app.runningProcesses))"
     Start-Sleep -Seconds 5
     $lines = Get-Content $log
-    Assert (($lines | Select-Object -First 2) -match 'OK') "no successful attempts before block: $($lines -join ' | ')"
-    $tail = $lines | Select-Object -Last 4
-    Assert (-not ($tail -match 'OK')) "still connecting after block: $($tail -join ' | ')"
+    $okBefore = @($lines | Select-Object -First 2 | Where-Object { $_ -match 'OK' }).Count
+    Assert ($okBefore -gt 0) "no successful attempts before block: $($lines -join ' | ')"
+    $tail = @($lines | Select-Object -Last 4)
+    $okAfter = @($tail | Where-Object { $_ -match 'OK' }).Count
+    Assert ($okAfter -eq 0) "still connecting after block: $($tail -join ' | ')"
     Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 }
 
@@ -183,7 +185,8 @@ Step 'Open connections are cut ("Оборвать сейчас")' {
 Step 'Counter of stopped attempts grows' {
     Start-Sleep -Seconds 4
     $a = Get-App $App
-    Write-Host "    blockedAttempts=$($a.blockedAttempts)"
+    $st = Ctl @('status')
+    Write-Host "    blockedAttempts=$($a.blockedAttempts) netEvents=$($st.netEvents) netDrops=$($st.netDrops) foreignDrops=$($st.foreignDrops)"
     Assert ($a.blockedAttempts -gt 0) 'counter is zero'
 }
 
@@ -268,14 +271,18 @@ Step 'Uninstaller removes every block' {
     $r = Ctl @('block', $App)
     Assert (-not (Can-Connect $App)) 'precondition: app should be blocked'
     $uninst = Get-ChildItem $InstallDir -Filter 'unins*.exe' | Select-Object -First 1
-    $p = Start-Process -FilePath $uninst.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
-    Start-Sleep -Seconds 3
+    $p = Start-Process -FilePath $uninst.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$OutDir\uninstall.log" -Wait -PassThru
+    $deadline = (Get-Date).AddSeconds(60)
+    while ((Test-Path $uninst.FullName) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Seconds 2
+    if (Test-Path "$OutDir\uninstall.log") { Get-Content "$OutDir\uninstall.log" | Select-String 'exec|cleanup|error' | ForEach-Object { Write-Host "    uninstall: $_" } }
     Assert ($null -eq (Get-Service ZapretSvc -ErrorAction SilentlyContinue)) 'service still registered'
     Assert (Can-Connect $App) 'app still blocked after uninstall'
 }
 
 # ---------------------------------------------------------------- report
 Copy-Item "$env:ProgramData\Zapretoinator\service.log" "$OutDir\service.log" -ErrorAction SilentlyContinue
+if (Test-Path "$OutDir\service.log") { Write-Host "---- service.log (tail) ----"; Get-Content "$OutDir\service.log" -Tail 60 | Write-Host }
 $results | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 $passed = @($results | Where-Object Result -eq 'PASS').Count
 $md = @("## Интеграционные тесты Запрещатороинатора", "", "Пройдено: $passed из $($results.Count)", "", "| Тест | Итог | Сек | Подробности |", "|---|---|---|---|")

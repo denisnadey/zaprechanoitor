@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
+
 
 namespace Zapret.App;
 
@@ -70,7 +70,7 @@ public sealed class BadgerPattern : Canvas
 
                 if (i % 2 == 0)
                 {
-                    var p = new Path
+                    var p = new System.Windows.Shapes.Path
                     {
                         Data = heart,
                         Fill = heartFill,

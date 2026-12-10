@@ -49,6 +49,9 @@ public sealed class Response
     public int? FilterCount { get; set; }
     public bool? EtwActive { get; set; }
     public bool? DropEventsActive { get; set; }
+    public long? NetEvents { get; set; }
+    public long? NetDrops { get; set; }
+    public long? ForeignDrops { get; set; }
 
     public static Response Fail(string code, string message) => new() { Ok = false, ErrorCode = code, Error = message };
 }
