@@ -1,0 +1,70 @@
+name: build-and-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Fonts (Caveat, Nunito)
+        run: ./build/fetch-fonts.ps1
+
+      - name: Unit tests
+        run: dotnet test tests/Zapret.Tests -c Release --logger "trx;LogFileName=unit.trx" --results-directory test-results/unit
+
+      - name: Publish (self-contained single files)
+        run: |
+          $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=true',
+                      '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true', '-o', 'publish')
+          dotnet publish src/Zapret.Service @common
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet publish src/Zapret.App @common
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet publish src/Zapret.Ctl @common
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet publish tests/NetProbe -c Release -o publish-tests
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem publish, publish-tests | Format-Table Name, Length
+
+      - name: Installer (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /DSourceDir=..\publish /DAppVersion=0.2.0 installer\zapret.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem out
+
+      - name: Integration tests (real WFP, real network)
+        run: |
+          $setup = (Get-ChildItem out -Filter '*.exe' | Select-Object -First 1).FullName
+          ./tests/integration/run.ps1 -Setup $setup -Probe publish-tests\NetProbe.exe -OutDir test-results
+
+      - name: Upload installer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: out/*.exe
+          if-no-files-found: ignore
+
+      - name: Upload test results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results
+          if-no-files-found: ignore
