@@ -3,6 +3,7 @@ name: build-and-test
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -47,7 +48,8 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc /DSourceDir=..\publish /DAppVersion=0.2.0 installer\zapret.iss
+          $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '0.2.0' }
+          & $iscc /DSourceDir=..\publish /DAppVersion=$ver installer\zapret.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem out
 
@@ -55,6 +57,17 @@ jobs:
         run: |
           $setup = (Get-ChildItem out -Filter '*.exe' | Select-Object -First 1).FullName
           ./tests/integration/run.ps1 -Setup $setup -Probe publish-tests\NetProbe.exe -OutDir test-results
+
+      - name: GitHub Release (only for tags v*, only when every test passed)
+        if: success() && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = (Get-ChildItem out -Filter '*.exe' | Select-Object -First 1).FullName
+          gh release create $env:GITHUB_REF_NAME $setup test-results/results.md `
+            --repo $env:GITHUB_REPOSITORY `
+            --title "Запрещатороинатор $env:GITHUB_REF_NAME" `
+            --notes-file installer/RELEASE_NOTES.md
 
       - name: Upload installer
         if: always()
