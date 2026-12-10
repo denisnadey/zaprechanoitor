@@ -100,6 +100,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           Copy-Item test-results/screenshots/*.png $dir -ErrorAction SilentlyContinue
           Copy-Item test-results/results.md, test-results/service.log, test-results/uninstall.log $dir -ErrorAction SilentlyContinue
+          if (-not (Get-ChildItem $dir)) { exit 0 }
           Set-Location $dir
           git init -q -b ci-artifacts
           git config user.name "github-actions"

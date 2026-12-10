@@ -25,7 +25,8 @@ OutputDir=..\out
 SetupIconFile=..\src\Zapret.App\Assets\badger.ico
 UninstallDisplayIcon={app}\Zapret.App.exe
 Compression=lzma2/ultra64
-LZMADictionarySize=262144
+LZMADictionarySize=131072
+LZMAUseSeparateProcess=yes
 LZMANumFastBytes=273
 SolidCompression=yes
 WizardStyle=modern
@@ -36,9 +37,10 @@ RestartApplications=no
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
-Source: "{#SourceDir}\Zapret.App.exe"; DestDir: "{app}"; Flags: ignoreversion
+; order matters: similar files next to each other let solid LZMA store the shared .NET runtime once
 Source: "{#SourceDir}\Zapret.Service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\zapretctl.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\Zapret.App.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
