@@ -9,7 +9,7 @@ namespace Zapret.App;
 /// <summary>Hand-drawn dialog: guard badger with a sign on the left, words and big buttons on the right.</summary>
 public class BadgerDialog : Window
 {
-    protected readonly StackPanel ButtonsPanel = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+    protected readonly WrapPanel ButtonsPanel = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
     protected readonly StackPanel Body = new();
 
     public BadgerDialog(string title, string text, string sign)
@@ -80,7 +80,7 @@ public class BadgerDialog : Window
         {
             Content = text,
             Style = (Style)Application.Current.FindResource(primary ? "InkButton" : "PaperButton"),
-            Margin = new Thickness(10, 0, 0, 0),
+            Margin = new Thickness(10, 0, 0, 10),
             MinWidth = 120,
         };
         if (bg is not null) b.Background = bg;
@@ -142,6 +142,6 @@ public sealed class RunningDialog : BadgerDialog
         AddButton("Потом", false, null, Close);
         AddButton("Перезапустить программу", false, null, () => { Choice = Result.Restart; Close(); });
         AddButton("Оборвать сейчас", true, R("Red"), () => { Choice = Result.CutNow; Close(); });
-        Width = 640;
+        Width = 660;
     }
 }

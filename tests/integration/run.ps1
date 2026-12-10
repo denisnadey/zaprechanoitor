@@ -186,7 +186,7 @@ Step 'Counter of stopped attempts grows' {
     Start-Sleep -Seconds 4
     $a = Get-App $App
     $st = Ctl @('status')
-    Write-Host "    blockedAttempts=$($a.blockedAttempts) netEvents=$($st.netEvents) netDrops=$($st.netDrops) foreignDrops=$($st.foreignDrops)"
+    Write-Host "    blockedAttempts=$($a.blockedAttempts) netEvents=$($st.netEvents) netDrops=$($st.netDrops) foreignDrops=$($st.foreignDrops) types=[$($st.netEventTypes)]"
     Assert ($a.blockedAttempts -gt 0) 'counter is zero'
 }
 

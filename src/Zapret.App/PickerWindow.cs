@@ -61,9 +61,8 @@ public sealed class PickerWindow : Window
         _search.FontSize = 17;
         _search.FontWeight = FontWeights.SemiBold;
         _search.Padding = new Thickness(14, 8, 14, 8);
-        _search.Background = R("PaperLight");
-        _search.BorderBrush = R("Ink");
-        _search.BorderThickness = new Thickness(2.5);
+        _search.Background = Brushes.Transparent;
+        _search.BorderThickness = new Thickness(0);
         _search.MinHeight = 46;
         _search.VerticalContentAlignment = VerticalAlignment.Center;
         _search.TextChanged += (_, _) =>
@@ -72,7 +71,14 @@ public sealed class PickerWindow : Window
             Fill();
         };
         System.Windows.Automation.AutomationProperties.SetName(_search, "Поиск программы");
-        searchGrid.Children.Add(new Border { CornerRadius = new CornerRadius(16), Child = _search, ClipToBounds = true });
+        searchGrid.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(18, 14, 20, 16),
+            BorderBrush = R("Ink"),
+            BorderThickness = new Thickness(2.5),
+            Background = R("PaperLight"),
+            Child = _search,
+        });
         searchGrid.Children.Add(placeholder);
         Grid.SetRow(searchGrid, 1);
         layout.Children.Add(searchGrid);

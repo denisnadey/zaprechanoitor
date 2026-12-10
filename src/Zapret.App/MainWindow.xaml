@@ -128,7 +128,7 @@
                                                             ToolTip="{Binding ButtonHint}" AutomationProperties.Name="{Binding ButtonText}" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal">
                                                             <Canvas Width="18" Height="18" Margin="0,0,8,0">
-                                                                <Canvas.RenderTransform><ScaleTransform ScaleX="0.75" ScaleY="0.75" /></Canvas.RenderTransform>
+                                                                <Canvas.RenderTransform><ScaleTransform ScaleX="0.85" ScaleY="0.85" /></Canvas.RenderTransform>
                                                                 <Rectangle Canvas.Left="5" Canvas.Top="11" Width="14" Height="10" RadiusX="3" RadiusY="3" Stroke="White" StrokeThickness="2.4" />
                                                                 <Path Data="{Binding LockGeometry}" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                                             </Canvas>

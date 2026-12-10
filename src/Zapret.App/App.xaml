@@ -62,8 +62,10 @@
                         <Grid Canvas.Left="34" Canvas.Top="100" Width="92" Height="36" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><RotateTransform Angle="-4" /></Grid.RenderTransform>
                             <Border Background="#FDE7C8" BorderBrush="#3B2F2A" BorderThickness="3" CornerRadius="8" />
-                            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource HandFont}" FontWeight="Bold" FontSize="25"
-                                       Foreground="#B42318" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0" />
+                            <Viewbox Margin="8,3,8,5" Stretch="Uniform" StretchDirection="DownOnly">
+                                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource HandFont}" FontWeight="Bold" FontSize="25"
+                                           Foreground="#B42318" Margin="0,-4,0,0" />
+                            </Viewbox>
                         </Grid>
                         <Ellipse Canvas.Left="28" Canvas.Top="108" Width="20" Height="20" Fill="#4A403B" Stroke="#3B2F2A" StrokeThickness="2.5" />
                         <Ellipse Canvas.Left="112" Canvas.Top="104" Width="20" Height="20" Fill="#4A403B" Stroke="#3B2F2A" StrokeThickness="2.5" />

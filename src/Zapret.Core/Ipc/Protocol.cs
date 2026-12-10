@@ -52,6 +52,7 @@ public sealed class Response
     public long? NetEvents { get; set; }
     public long? NetDrops { get; set; }
     public long? ForeignDrops { get; set; }
+    public string? NetEventTypes { get; set; }
 
     public static Response Fail(string code, string message) => new() { Ok = false, ErrorCode = code, Error = message };
 }

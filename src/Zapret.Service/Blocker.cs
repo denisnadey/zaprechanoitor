@@ -14,6 +14,7 @@ namespace Zapret.Service;
 public sealed class Blocker : IDisposable
 {
     private const int MaxExesPerFolder = 2000;
+    private static readonly HashSet<string> IgnoredSystemChildren = new(StringComparer.OrdinalIgnoreCase) { "conhost.exe", "WerFault.exe", "WerFaultSecure.exe", "OpenConsole.exe" };
 
     private readonly object _gate = new();
     private readonly string _rulesPath = Path.Combine(JsonStore.DataDir, "rules.json");
@@ -333,6 +334,7 @@ public sealed class Blocker : IDisposable
         if (reason == ProtectionReason.PartOfWindows)
         {
             var name = Path.GetFileName(exe);
+            if (IgnoredSystemChildren.Contains(name)) return false; // console host / crash reporter: no network
             if (!rule.SystemHelpersSeen.Contains(name, StringComparer.OrdinalIgnoreCase))
             {
                 rule.SystemHelpersSeen.Add(name);
@@ -479,6 +481,7 @@ public sealed class Blocker : IDisposable
                             NetEvents = _wfp.NetEventStats.Events,
                             NetDrops = _wfp.NetEventStats.Drops,
                             ForeignDrops = Interlocked.Read(ref _unmatchedDrops),
+                            NetEventTypes = _wfp.NetEventHistogram,
                         };
                     case "list":
                         return new Response { Ok = true, Apps = _rules.Rules.Select(ToDto).ToList() };

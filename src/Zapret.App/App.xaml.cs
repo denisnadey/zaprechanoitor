@@ -19,6 +19,11 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var ru = new System.Globalization.CultureInfo("ru-RU");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = ru;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = ru;
+        Thread.CurrentThread.CurrentCulture = ru;
+        Thread.CurrentThread.CurrentUICulture = ru;
         var args = e.Args;
 
         // Screenshot mode for CI and design review: renders every screen with sample data and exits.
