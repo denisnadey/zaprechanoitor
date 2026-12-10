@@ -333,7 +333,7 @@ public sealed class Blocker : IDisposable
                 fx.Add(exe); // a brand-new exe appeared in the program folder (e.g. after an update)
                 if (reconcile)
                 {
-                    using var frozen = ProcessNative.Freeze(pid);
+                    using var frozenNew = ProcessNative.Freeze(pid);
                     Reconcile();
                 }
                 return true;
