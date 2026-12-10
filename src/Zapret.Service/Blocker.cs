@@ -56,6 +56,7 @@ public sealed class Blocker : IDisposable
             foreach (var r in _rules.Rules) ScanFolder(r);
             FullResync();
         }
+        _wfp.Diag = Log.Info;
         DropEventsActive = _wfp.TrySubscribeDrops(OnDrop);
         Log.Info($"Blocker started: {_rules.Rules.Count} rules, {_applied.Filters.Count} filters, drop events: {DropEventsActive}");
     }
